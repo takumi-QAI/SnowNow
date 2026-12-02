@@ -43,68 +43,109 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 PAGE = """<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>積雪時の危険度プラットフォーム（デモ）</title>
+<title>SnowNow | 積雪路面リスク</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-body{margin:0;font-family:sans-serif}
+:root{color-scheme:light;--ink:#172b4d;--muted:#66758b;--line:#e4eaf1;--blue:#1769aa;--ice:#eaf5fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;color:var(--ink);background:#dce8ed}
 #map{height:100vh}
 #map.pick{cursor:crosshair}
-#panel{position:absolute;z-index:1000;top:10px;right:10px;background:#fff;padding:10px 14px;border-radius:8px;
-       box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:14px;width:340px;max-width:calc(100vw - 40px);max-height:90vh;overflow:auto;line-height:1.6}
-#panel h3{margin:0 0 6px;font-size:15px}
-button{font-size:14px;padding:6px 10px;margin:2px 4px 2px 0}
-select,input{font-size:14px}
-#tabs{display:flex;gap:4px;margin:-10px -14px 8px;padding:8px 10px 0;border-bottom:1px solid #ddd;position:sticky;top:-10px;background:#fff;z-index:2}
-#tabs button{flex:1;margin:0;border:0;border-bottom:3px solid transparent;background:none;font-weight:bold;padding:8px 4px;color:#555}
-#tabs button.on{border-bottom-color:#0b6bcb;color:#0b6bcb}
-.row{margin:4px 0}
-.rec{color:#0a7a2f;font-weight:bold}
-.warn{color:#b35900}
-.small{font-size:12px;color:#555}
-#guide{margin:4px 0 8px;font-weight:bold}
-#result,#pmsg{margin-top:8px}
-.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:9px;background:#e8f1fb;color:#0b6bcb;margin-left:4px}
-details summary{cursor:pointer;font-weight:bold}
-details.note,details.src{margin-top:8px}
-.note{padding:8px 10px;background:#fff6e5;border-left:4px solid #e08a00;border-radius:4px;font-size:13px}
-.src{padding:6px 10px;background:#f2f2f2;border-radius:4px;font-size:12px;color:#444}
-.note ul,.src ul{margin:4px 0 0;padding-left:1.2em}
-.note li,.src li{margin-bottom:2px}
-.legend span{display:inline-block;width:14px;height:10px;margin-right:4px}
-#plowBox{margin-top:8px;padding:6px 10px;background:#f3eefb;border-left:4px solid #7b1fa2;border-radius:4px;font-size:13px}
+#map-brand{position:absolute;z-index:900;top:22px;left:80px;display:flex;align-items:center;gap:12px;
+           padding:10px 16px 10px 10px;border:1px solid rgba(255,255,255,.8);border-radius:16px;
+           background:rgba(255,255,255,.94);box-shadow:0 8px 28px rgba(22,47,70,.14);pointer-events:none}
+#brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#123d5a;color:#fff;
+            font-size:15px;font-weight:800;letter-spacing:-1px}
+#map-brand strong{display:block;font-size:15px;letter-spacing:.04em}
+#map-brand span{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+#panel{position:fixed;z-index:1000;top:18px;right:18px;bottom:18px;width:390px;max-width:calc(100vw - 36px);
+       padding:18px;overflow:auto;border:1px solid rgba(255,255,255,.85);border-radius:22px;
+       background:rgba(255,255,255,.96);box-shadow:0 16px 48px rgba(24,49,71,.2);
+       font-size:14px;line-height:1.55;backdrop-filter:blur(14px)}
+#panel h3{margin:0 0 3px;font-size:21px;line-height:1.35;letter-spacing:-.03em}
+#panel .eyebrow{display:block;margin-bottom:5px;color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.14em}
+#panel .intro{margin:0 0 16px;color:var(--muted);font-size:12px}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:-18px -18px 17px;padding:12px 14px;
+      border-bottom:1px solid var(--line);background:rgba(255,255,255,.97);position:sticky;top:-18px;z-index:2}
+#tabs button{min-width:0;margin:0;padding:9px 5px;border:0;border-radius:10px;background:transparent;
+             color:#637187;font-size:13px;font-weight:700;cursor:pointer}
+#tabs button.on{background:#e8f3fa;color:#145d91;box-shadow:inset 0 0 0 1px #d4e8f5}
+button,select,input{font:inherit}
+button{padding:10px 13px;border:1px solid #d5e0e9;border-radius:10px;background:#fff;color:var(--ink);
+       font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+button:hover:not(:disabled){border-color:#9bbbd1;background:#f4f9fc}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:not-allowed;opacity:.5}
+select,input{max-width:100%;padding:8px 10px;border:1px solid #d5e0e9;border-radius:9px;background:#fff;color:var(--ink)}
+select:focus,input:focus,button:focus-visible{outline:3px solid rgba(23,105,170,.2);outline-offset:1px}
+.row{margin:9px 0}
+.row select,.row input{margin-left:5px}
+.row label{color:#53647a;font-size:12px;font-weight:700}
+.section-label{margin:15px 0 6px;color:#53647a;font-size:11px;font-weight:800;letter-spacing:.08em}
+.rec{color:#177344;font-weight:800}
+.warn{color:#a9520b}
+.small{font-size:11px;color:var(--muted)}
+#guide{margin:9px 0 12px;padding:10px 12px;border-radius:10px;background:var(--ice);color:#34536b;font-weight:700}
+#result,#pmsg{margin-top:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#e9f2f8;color:#25658d;
+     font-size:10px;font-weight:800;vertical-align:middle}
+details summary{cursor:pointer;font-weight:700}
+details.note,details.src{margin-top:9px}
+.note,.src{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;font-size:12px}
+.note{background:#fff8ed;border-color:#f1dfbf}
+.src{color:#53647a}
+.note ul,.src ul{margin:7px 0 0;padding-left:1.2em}
+.note li,.src li{margin-bottom:4px}
+.legend{display:flex;align-items:center;gap:5px;color:#52647a;font-size:11px}
+.legend span{display:inline-block;width:11px;height:11px;margin-right:2px;border-radius:50%}
+#plowBox{margin-top:14px;padding:12px;border:1px solid #e4d8f1;border-radius:13px;background:#faf7fd;font-size:12px}
+#plowBox> b{font-size:13px}
 .plowdot{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:bold;font-size:14px;text-align:center;line-height:26px;
-         border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.6)}
-code{background:#f2f2f2;padding:0 3px;border-radius:3px;word-break:break-all;font-size:12px}
-table{border-collapse:collapse;font-size:12px;margin-top:6px}
-td,th{border:1px solid #ccc;padding:2px 6px;text-align:right}
-/* スマホ（縦長・幅700px以下）: 地図を上、パネルを下に並べる。パネルが地図に重ならない */
+         border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+code{display:inline-block;margin:4px 0;padding:4px 7px;border-radius:7px;background:#f1f5f8;word-break:break-all;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+/* スマホでは地図を上、操作パネルを下に配置 */
 @media (max-width:700px){
   body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
   #map{flex:1 1 auto;height:auto;min-height:0}
-  #panel{position:static;flex:0 0 auto;width:auto;max-width:none;max-height:45vh;max-height:45dvh;
-         box-sizing:border-box;border-radius:14px 14px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
-  #tabs{top:-10px}
-  #panel h3{font-size:16px}
-  button{font-size:16px;padding:10px 16px;margin:4px 6px 4px 0}
-  #tabs button{font-size:15px;padding:10px 4px}
+  #map-brand{top:12px;left:58px;padding:7px 11px 7px 7px;border-radius:13px}
+  #brand-mark{width:36px;height:36px;border-radius:11px}
+  #map-brand strong{font-size:13px}
+  #map-brand span{font-size:10px}
+  #panel{position:static;flex:0 0 auto;width:auto;max-width:none;max-height:49vh;max-height:49dvh;
+         border:0;border-radius:20px 20px 0 0;padding:14px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+  #tabs{top:-14px;margin:-14px -16px 14px;padding:9px 12px}
+  #panel h3{font-size:19px}
+  button{font-size:15px;padding:10px 13px}
+  #tabs button{font-size:13px;padding:9px 4px}
   select,input{font-size:16px}  /* 16px未満だと、iPhoneで入力時に画面が拡大される */
-  #guide{font-size:15px}
+  #guide{font-size:14px}
 }
 </style></head><body>
 <div id="map"></div>
+<div id="map-brand" aria-label="SnowNow 積雪路面リスクマップ">
+  <div id="brand-mark" aria-hidden="true">SN</div>
+  <div><strong>SnowNow</strong><span>積雪路面リスクマップ</span></div>
+</div>
 <div id="panel">
   <div id="tabs">
     <button data-tab="public" class="on">一般客</button>
     <button data-tab="company">企業</button>
     <button data-tab="gov">自治体</button>
   </div>
-  <h3>積雪時の危険度プラットフォーム（デモ）</h3>
+  <h3><span class="eyebrow">SNOW RISK MONITOR</span>積雪路面リスク</h3>
+  <p class="intro">観測データから地域の状況を確認できます</p>
 
-  <div class="row">地域: <select id="region"></select></div>
-  <div class="row">積雪データ: <select id="source">
+  <div class="section-label">表示設定</div>
+  <div class="row"><label for="region">地域</label><select id="region"></select></div>
+  <div class="row"><label for="source">積雪データ</label><select id="source">
       <option value="toyama">過去の日（富山県のみ）</option>
       <option value="jma">いま（全国・気象庁）</option></select></div>
-  <div class="row" id="dateRow">日時: <input id="date" value="2026-02-01" size="10"> <input id="hour" value="0" size="2">時</div>
+  <div class="row" id="dateRow"><label for="date">日時</label><input id="date" value="2026-02-01" size="10" aria-label="日付"> <input id="hour" value="0" size="2" aria-label="時刻">時</div>
   <div class="row warn small" id="regionWarn" hidden>この積雪データは、富山県だけです。ほかの地域では、観測所が遠く、あてになりません。</div>
 
   <section id="s-public">

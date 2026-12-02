@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>案5｜暗い配色と、気を付ける所のカード</title>
+  <style>
+    /* 案5: 夜の車内でも、まぶしくない暗い配色。気を付ける所だけを、カードで上から並べる */
+    body { margin: 0; padding: 16px; background: #0f1b28; color: #e8eef5;
+           font-family: "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif; line-height: 1.6; }
+    h1 { margin: 0; font-size: 18px; }
+    .sub { margin: 0 0 12px; font-size: 13px; color: #9fb2c6; }
+    .card { margin-bottom: 10px; padding: 12px 14px; background: #1b2b3d; border-left: 6px solid; border-radius: 12px; }
+    .card h2 { margin: 0; font-size: 17px; }
+    .card p { margin: 2px 0 0; font-size: 14px; color: #c8d5e3; }
+    .big { float: right; font-size: 26px; font-weight: 700; }
+    .tag { display: inline-block; margin: 4px 6px 0 0; padding: 0 8px; font-size: 12px; font-weight: 700; color: #0f1b28; background: #ffd166; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div id="cards"></div>
+  <script type="module">
+    import { esc, LEVEL, show, start, when } from './common.js';
+
+    start((data) => {
+      // 気を付ける所 = 危険度が高い・急に増えている・凍りやすい観測所（危険度の高い順）
+      const watch = data.local.filter((s) => s.level === 'high' || s.surge || s.freeze)
+        .sort((a, b) => b.danger - a.danger);
+      document.getElementById('title').textContent = `${data.pref}で、気を付ける所: ${watch.length}か所`;
+      document.getElementById('sub').textContent = `${when(data.observed_at)}の観測・全部で ${data.local.length}か所`;
+      document.getElementById('cards').innerHTML = watch.slice(0, 6).map((s) => `
+        <div class="card" style="border-color:${LEVEL[s.level].color}">
+          <span class="big">${s.snow_depth_cm}cm</span>
+          <h2>${esc(s.name)}</h2>
+          <p>危険度 ${s.danger}（${s.level_label}）・6時間 ${show(s.snow6h_cm, 'cm')}・気温 ${show(s.temp_c, '℃')}</p>
+          ${s.surge ? '<span class="tag">急に増えている</span>' : ''}${s.freeze ? '<span class="tag">凍りやすい</span>' : ''}
+        </div>`).join('') || '<p>いま、気を付ける所は、ありません。</p>';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>案2｜信号のような大きな表示</title>
+  <style>
+    /* 案2: 画面全体を、危険度の色にする。出かける前に、3秒で分かる */
+    body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; text-align: center;
+           font-family: "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif; line-height: 1.5; }
+    header { padding: 20px 16px 0; font-size: 18px; }
+    .signal { display: grid; place-content: center; padding: 16px; }
+    .signal small { font-size: 22px; font-weight: 700; }
+    .signal strong { font-size: 120px; line-height: 1.1; }
+    dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 16px; background: rgba(255, 255, 255, .92); color: #1c2b39; }
+    dt { font-size: 13px; }
+    dd { margin: 0; font-size: 28px; font-weight: 700; }
+    footer { grid-column: 1 / -1; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header id="title"></header>
+  <div class="signal"><small>危険度</small><strong id="level">—</strong><small id="count"></small></div>
+  <dl>
+    <div><dt>最大の積雪</dt><dd id="depth"></dd></div>
+    <div><dt>6時間の降雪</dt><dd id="fall"></dd></div>
+    <div><dt>最低の気温</dt><dd id="temp"></dd></div>
+    <footer id="footer"></footer>
+  </dl>
+  <script type="module">
+    import { LEVEL, show, start, when } from './common.js';
+
+    start((data) => {
+      const o = data.overview;
+      const { color, ink } = LEVEL[o.level];
+      document.body.style.background = color;
+      document.body.style.color = ink;
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      set('title', `${data.pref}・${when(data.observed_at)}の観測`);
+      set('level', o.level_label);
+      set('count', `危険度が高い所 ${o.counts.high}か所／${o.station_count}か所`);
+      set('depth', show(o.max_depth?.value, 'cm'));
+      set('fall', show(o.max_snow6h?.value, 'cm'));
+      set('temp', show(o.min_temp?.value, '℃'));
+      set('footer', `急に増えている所 ${o.surge_count}か所・凍りやすい所 ${o.freeze_count}か所`);
+    });
+  </script>
+</body>
+</html>

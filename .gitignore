@@ -1,0 +1,11 @@
+# 秘密の値（APIトークン・Wi-Fi のパスワードなど）。Git・GitHub に、入れない
+.env
+device/atoms3r_sender/secrets.h
+
+# Python が、自動で作るもの
+__pycache__/
+*.pyc
+.mypy_cache/
+
+# Excel が、ファイルを開いている間だけ作る、一時ファイル
+~$*.xlsx

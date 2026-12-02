@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>案1｜地図が主役</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    /* 案1: 画面いっぱいの地図。数字は、丸の中と、下の小さな帯だけ */
+    body { margin: 0; font-family: "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif; line-height: 1.7; }
+    #map { position: fixed; inset: 0; }
+    .chip, .sheet { position: fixed; left: 12px; right: 12px; z-index: 1000; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+    .chip { top: 12px; padding: 8px 14px; border-radius: 999px; font-weight: 700; }
+    .sheet { bottom: 12px; padding: 10px 16px; border-radius: 16px; font-size: 14px; }
+    .sheet b { font-size: 16px; }
+    .dot { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 50%;
+           font-size: 13px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <p class="chip" id="chip"></p>
+  <div class="sheet" id="sheet"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module">
+    import { esc, LEVEL, start, when } from './common.js';
+
+    start((data) => {
+      const map = L.map('map', { minZoom: 9, zoomControl: false, zoomAnimation: false, fadeAnimation: false });
+      L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { attribution: '国土地理院' }).addTo(map);
+      for (const s of data.local) {
+        const { color, ink } = LEVEL[s.level];
+        const html = `<div class="dot" style="background:${color};color:${ink}">${Math.round(s.snow_depth_cm)}</div>`;
+        L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html, iconSize: [34, 34] }) }).addTo(map);
+      }
+      map.fitBounds(data.local.map((s) => [s.lat, s.lon]), { padding: [40, 40], animate: false });
+
+      const o = data.overview;
+      document.getElementById('chip').textContent = `${data.pref}・危険度 ${o.level_label}（${when(data.observed_at)}）`;
+      document.getElementById('sheet').innerHTML = data.ranking.slice(0, 3)
+        .map((s, i) => `<div>${i + 1}位 <b>${esc(s.name)}</b> 積雪 ${s.snow_depth_cm}cm（${s.level_label}）</div>`).join('')
+        || '積雪のある観測所は、ありません。';
+    });
+  </script>
+</body>
+</html>

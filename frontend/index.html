@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SnowNow｜積雪時の「いま」を、ひとつの画面に</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <p class="brand"><span lang="en">SnowNow</span><small>積雪時の「いま」を、ひとつの画面に</small></p>
+  <form class="controls" id="controls">
+    <label>地域
+      <select id="pref"><option value="富山県">富山県</option></select>
+    </label>
+    <label>データ
+      <select id="source">
+        <option value="jma">いま（全国・気象庁）</option>
+        <option value="toyama">過去の日（富山県）</option>
+      </select>
+    </label>
+    <label id="date-box" hidden>日付 <input type="date" id="date" value="2026-02-01"></label>
+    <label id="hour-box" hidden>時刻 <select id="hour"></select></label>
+    <button type="submit" class="btn">更新</button>
+  </form>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="画面の切り替え">
+  <button role="tab" data-tab="safety" aria-selected="true">積雪安全マップ<small>一般・無料</small></button>
+  <button role="tab" data-tab="navi" aria-selected="false">ナビ<small>無料・Pro・Max</small></button>
+  <button role="tab" data-tab="priority" aria-selected="false">除雪優先度<small>除雪業者・無料</small></button>
+</nav>
+
+<p class="status" id="status" role="status" aria-live="polite">読み込み中です…</p>
+
+<main class="layout">
+
+  <!-- まとめ（タブごとに切り替わる） -->
+  <section class="hero" aria-label="まとめ">
+
+    <div data-view="safety">
+      <h1 class="hero-title"><span id="s-region">—</span>のいま</h1>
+      <p class="hero-sub" id="s-observed"></p>
+      <p class="level-badge" id="s-level">—</p>
+      <dl class="metrics">
+        <div><dt>最大の積雪</dt><dd id="s-depth">—</dd></div>
+        <div><dt>6時間の降雪</dt><dd id="s-fall">—</dd></div>
+        <div><dt>最低の気温</dt><dd id="s-temp">—</dd></div>
+      </dl>
+      <ul class="chips" id="s-chips"></ul>
+    </div>
+
+    <div data-view="navi" hidden>
+      <h1 class="hero-title">積雪時のナビ</h1>
+      <p class="hero-sub">地図をタップして、出発地と目的地を選びます。雪と坂から、道の危険度を比べます。</p>
+      <div class="plan-switch" id="plan-switch" role="radiogroup" aria-label="料金プラン"></div>
+      <p class="plan-line" id="plan-line"></p>
+      <ul class="plan-features" id="plan-features"></ul>
+      <p class="small">デモのため、ログインや支払いは、ありません。プランは、自由に切り替えられます。</p>
+    </div>
+
+    <div data-view="priority" hidden>
+      <h1 class="hero-title"><span id="p-region">—</span>の除雪優先度</h1>
+      <p class="hero-sub" id="p-observed"></p>
+      <dl class="metrics">
+        <div><dt>すぐ</dt><dd id="p-high">—</dd></div>
+        <div><dt>次に</dt><dd id="p-mid">—</dd></div>
+        <div><dt>あとで</dt><dd id="p-low">—</dd></div>
+      </dl>
+      <p class="small" id="p-plows"></p>
+    </div>
+
+  </section>
+
+  <!-- 地図（全タブ共通） -->
+  <section class="map-area" aria-label="地図">
+    <div id="map"></div>
+    <p class="legend" id="legend"></p>
+  </section>
+
+  <!-- くわしい内容（タブごとに切り替わる） -->
+  <section class="details">
+
+    <div data-view="safety">
+      <section class="card">
+        <h2><span id="s-rank-scope">—</span>で、積雪の多い所</h2>
+        <ol class="rank" id="s-ranking"></ol>
+        <p class="empty" id="s-rank-empty" hidden>この地域には、いま、積雪のある観測所は、ありません。</p>
+      </section>
+      <section class="card" id="s-national-card" hidden>
+        <h2>全国で、積雪の多い所</h2>
+        <ol class="rank" id="s-national"></ol>
+      </section>
+    </div>
+
+    <div data-view="navi" hidden>
+      <section class="card" id="vehicle-card" hidden>
+        <h2>車両</h2>
+        <div class="row">
+          <select id="vehicle" aria-label="車両を選ぶ"></select>
+          <button type="button" class="btn" id="vehicle-add">＋ 車両を追加</button>
+          <button type="button" class="btn quiet" id="vehicle-remove">この車両を消す</button>
+        </div>
+        <p class="small">ルートは、車両ごとに、このブラウザーに保存されます。</p>
+      </section>
+
+      <section class="card">
+        <h2>地点</h2>
+        <p class="guide" id="navi-guide"></p>
+        <ol class="stops" id="stops"></ol>
+        <div class="row">
+          <button type="button" class="btn primary" id="navi-go" disabled>危険度を計算</button>
+          <button type="button" class="btn quiet" id="navi-clear">地点を全部消す</button>
+        </div>
+        <p class="small" id="navi-auto" hidden></p>
+      </section>
+
+      <section class="card" id="navi-result" hidden>
+        <h2>結果</h2>
+        <ul class="advice" id="navi-advice"></ul>
+        <div id="navi-routes"></div>
+        <div class="row">
+          <button type="button" class="btn" id="navi-share" hidden>到着予定を送る</button>
+          <button type="button" class="btn" id="navi-csv" hidden>区間の表を、CSVで保存</button>
+        </div>
+        <p class="small" id="navi-meta"></p>
+      </section>
+
+      <section class="card" id="fleet-card" hidden>
+        <h2>全車両の一覧</h2>
+        <p class="small">登録した全部の車両のルートを、順番に計算して、危険度の高い順に並べます。</p>
+        <button type="button" class="btn" id="fleet-go">全車両を、まとめて計算</button>
+        <div class="table-wrap">
+          <table id="fleet-table" hidden>
+            <thead><tr><th>車両</th><th>道のり</th><th>危険度</th><th>積雪の区間</th><th>目的地の近く</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div data-view="priority" hidden>
+      <section class="card">
+        <h2>先に除雪したい所</h2>
+        <ol class="rank" id="p-ranking"></ol>
+        <p class="empty" id="p-empty" hidden>この地域には、いま、除雪の必要な観測所は、ありません。</p>
+      </section>
+      <section class="card">
+        <h2>このマップについて</h2>
+        <p>除雪車にGPSを付けていただいた除雪業者の方は、このマップを、無料で使えます。</p>
+        <p>除雪優先度は、「危険度が高く、まだ除雪車が通っていない所」ほど、高くなります。直近3時間に、除雪車が半径1.5km以内を通った所は、優先度が下がります。</p>
+      </section>
+    </div>
+
+    <section class="card" id="plow-card">
+      <h2>除雪車</h2>
+      <div id="plow-box"><p class="small">確認中です…</p></div>
+    </section>
+
+  </section>
+</main>
+
+<footer class="app-footer">
+  <details>
+    <summary>注意</summary>
+    <ul>
+      <li>危険度と除雪優先度は、観測値から計算した「目安」です。気象庁の警報・注意報では、ありません。数字の決め方は、試作の仮のものです。</li>
+      <li>観測所は「点」です。観測所から離れた道の様子は、分かりません。実際の道の様子は、必ず、自分の目で確かめてください。</li>
+      <li>「データなし」は、「安全」という意味では、ありません。</li>
+      <li>この後の天気の予報は、SnowNow では作っていません。下の「ほかのサービス」から、気象庁の予報を見てください。</li>
+      <li>ナビの所要時間は、雪のないときの目安です。標高は地面の高さなので、橋やトンネルの坂は、合わないことがあります。</li>
+    </ul>
+  </details>
+  <details>
+    <summary>出典</summary>
+    <ul>
+      <li>出典：気象庁ホームページ（アメダス）を加工して作成（公共データ利用規約 第1.0版）</li>
+      <li>富山データ連携基盤（降積雪量データ）を加工して作成（CC BY 4.0）</li>
+      <li>地図・標高：国土地理院（地理院タイル）</li>
+      <li>道の候補：<span lang="en">OSRM</span>、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© <span lang="en">OpenStreetMap contributors</span></a>（<span lang="en">ODbL</span>）</li>
+    </ul>
+  </details>
+  <details>
+    <summary>ほかのサービス（公式の情報）</summary>
+    <ul>
+      <li><a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener">気象庁｜警報・注意報</a></li>
+      <li><a href="https://www.jma.go.jp/bosai/snow/" target="_blank" rel="noopener">気象庁｜今後の雪（降雪の予報）</a></li>
+      <li><a href="https://www.jma.go.jp/bosai/forecast/" target="_blank" rel="noopener">気象庁｜天気予報</a></li>
+      <li><a href="https://www.toyama-douro.toyama.toyama.jp/" target="_blank" rel="noopener">富山県道路情報（路面・カメラ）</a></li>
+    </ul>
+  </details>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

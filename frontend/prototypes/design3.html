@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>案3｜ランキングの表</title>
+  <style>
+    /* 案3: 積雪の多い順の表。数字を、横に比べられる */
+    body { margin: 0; padding: 12px; font-family: "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif; line-height: 1.6; color: #1c2b39; }
+    h1 { margin: 0 0 8px; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 6px 2px; border-bottom: 1px solid #d5dfe8; text-align: right; white-space: nowrap; }
+    th { font-size: 12px; color: #55667a; }
+    td:nth-child(2), th:nth-child(2) { text-align: left; }
+    .bar { display: inline-block; height: 8px; margin-right: 6px; background: #0b62c4; border-radius: 4px; vertical-align: middle; }
+    .lv { display: inline-block; min-width: 2.6em; padding: 0 4px; border-radius: 999px; text-align: center; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1 id="title"></h1>
+  <table>
+    <thead><tr><th>順位</th><th>観測所</th><th>積雪</th><th>6時間</th><th>気温</th><th>危険度</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script type="module">
+    import { esc, LEVEL, show, start, when } from './common.js';
+
+    start((data) => {
+      const rows = [...data.local].sort((a, b) => b.snow_depth_cm - a.snow_depth_cm).slice(0, 14);
+      const top = Math.max(...rows.map((s) => s.snow_depth_cm), 1);
+      document.getElementById('title').textContent = `${data.pref}の積雪（${when(data.observed_at)}の観測・多い順）`;
+      document.getElementById('rows').innerHTML = rows.map((s, i) => {
+        const { color, ink, label } = LEVEL[s.level];
+        return `<tr>
+          <td>${i + 1}</td><td>${esc(s.name.replace('富山 ', ''))}</td>
+          <td><span class="bar" style="width:${Math.round((s.snow_depth_cm / top) * 36)}px"></span>${s.snow_depth_cm}cm</td>
+          <td>${s.snow6h_cm == null ? '—' : `+${s.snow6h_cm}cm`}</td><td>${show(s.temp_c, '℃')}</td>
+          <td><span class="lv" style="background:${color};color:${ink}">${label}</span></td>
+        </tr>`;
+      }).join('');
+    });
+  </script>
+</body>
+</html>

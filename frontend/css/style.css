@@ -1,0 +1,315 @@
+/* SnowNow の見た目。スマホを先に作り、広い画面（960px以上）では、左に内容・右に地図を並べる。 */
+
+:root {
+  --navy: #0b3a5e;
+  --ink: #1c2b39;
+  --sub: #55667a;
+  --line: #d5dfe8;
+  --bg: #eef3f8;
+  --card: #ffffff;
+  --accent: #0b62c4;
+  --warn: #b00020;
+  /* 3段階の色（低い・中・高い）。色だけに頼らず、必ず、文字も一緒に出す */
+  --low: #23833a;
+  --mid: #f0b400;
+  --mid-ink: #3d2c00;
+  --high: #cf2027;
+  --plow: #6a2c9c;
+}
+
+/* ---------- 文字（日本語） ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "BIZ UDPGothic", Meiryo, "Yu Gothic Medium", "Noto Sans JP", sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--accent); }
+small { font-size: 12px; font-weight: 400; }
+.small { font-size: 13px; color: var(--sub); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+
+/* ---------- 上の帯（名前・地域・データ） ---------- */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+  padding: 10px 16px 12px;
+  background: var(--navy);
+  color: #fff;
+}
+.brand [lang="en"] { font-size: 24px; font-weight: 700; letter-spacing: 0.02em; }
+.brand small { margin-left: 10px; opacity: 0.85; }
+
+/* スマホ: 地域とデータを横に並べ、右に「更新」。日付と時刻は、選んだときだけ、下の段に出る */
+.controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 8px; width: 100%; }
+.controls label { display: grid; gap: 2px; font-size: 12px; }
+.controls .btn { grid-column: 3; grid-row: 1; }
+select, input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  font: inherit;               /* 16px未満だと、iPhoneで、入力のときに画面が拡大される */
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+.btn.quiet { font-weight: 400; color: var(--sub); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* ---------- タブ ---------- */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1100;               /* 地図（Leaflet）より、上に出す */
+  display: flex;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  flex: 1;
+  padding: 8px 4px 6px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--sub);
+  background: none;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  cursor: pointer;
+}
+.tabs button small { display: block; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+.status { min-height: 2em; padding: 4px 16px; font-size: 13px; color: var(--sub); }
+.status.error { color: var(--warn); background: #fdecee; font-weight: 700; }
+
+/* ---------- 全体の並べ方 ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hero" "map" "details";
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+.hero { grid-area: hero; padding: 14px 16px; background: var(--card); border-radius: 14px; }
+.map-area { grid-area: map; }
+/* minmax(0, 1fr): 中身（横に長い表など）が、画面の幅を、押し広げないようにする */
+.details { grid-area: details; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.details > [data-view] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+#map { height: 46vh; min-height: 300px; border-radius: 14px; background: #dfe8f0; }
+#map.picking { cursor: crosshair; }
+
+@media (min-width: 960px) {
+  .controls { display: flex; width: auto; margin-left: auto; }
+  .layout {
+    grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
+    grid-template-areas: "hero map" "details map";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .map-area { position: sticky; top: 70px; }
+  #map { height: calc(100vh - 130px); }
+}
+
+/* ---------- まとめ（いちばん上） ---------- */
+.hero-title { font-size: 20px; line-height: 1.4; }
+.hero-sub { font-size: 13px; color: var(--sub); }
+
+.level-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 18px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--sub);
+  border-radius: 999px;
+}
+.level-badge[data-level="low"] { background: var(--low); }
+.level-badge[data-level="mid"] { color: var(--mid-ink); background: var(--mid); }
+.level-badge[data-level="high"] { background: var(--high); }
+
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.metrics > div { padding: 8px 10px; background: var(--bg); border-radius: 10px; }
+.metrics dt { font-size: 12px; color: var(--sub); }
+.metrics dd { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.metrics dd small { display: block; color: var(--sub); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips li { padding: 2px 10px; font-size: 13px; background: #e3ecf6; border-radius: 999px; }
+.chips li.alert { color: #7a1016; background: #fde3e4; font-weight: 700; }
+
+/* ---------- カード・リスト ---------- */
+.card { padding: 14px 16px; background: var(--card); border-radius: 14px; }
+.card h2 { margin-bottom: 8px; font-size: 16px; }
+.card p + p { margin-top: 8px; }
+.empty { padding: 8px 0; color: var(--sub); }
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 8px 4px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.rank li:first-child .rank-row { border-top: 0; }
+.rank-row:hover { background: #f4f8fc; }
+.rank-no { font-weight: 700; color: var(--sub); text-align: center; }
+.rank-name { font-weight: 700; }
+.rank-name small { margin-left: 6px; color: var(--sub); }
+.rank-value { font-size: 20px; font-weight: 700; text-align: right; }
+.rank-sub { grid-column: 2 / -1; font-size: 13px; color: var(--sub); }
+.rank-bar { grid-column: 2 / -1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.rank-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+/* 3段階のしるし（文字つき） */
+.lv { padding: 0 10px; font-size: 13px; font-weight: 700; color: #fff; border-radius: 999px; white-space: nowrap; }
+.lv-low { background: var(--low); }
+.lv-mid { color: var(--mid-ink); background: var(--mid); }
+.lv-high { background: var(--high); }
+.tag { padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--plow); border: 1px solid var(--plow); border-radius: 999px; white-space: nowrap; }
+
+/* ---------- 地図の上のしるし ---------- */
+.st {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.st-low { background: var(--low); }
+.st-mid { color: var(--mid-ink); background: var(--mid); }
+.st-high { background: var(--high); }
+.st-zero { width: 24px; height: 24px; margin: 5px; font-size: 12px; opacity: 0.85; }
+.st-dim { opacity: 0.4; }
+.st-plowed { border-color: var(--plow); border-width: 3px; }
+
+.plow-pin, .stop-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
+}
+.plow-pin { background: var(--plow); border-radius: 8px; }
+.plow-pin.stale { background: #7b8794; }
+.stop-pin { background: var(--navy); border-radius: 50% 50% 50% 4px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 4px 0; font-size: 13px; color: var(--sub); }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; border-radius: 50%; }
+.popup-title { font-size: 15px; font-weight: 700; }
+.popup-list { margin-top: 4px; padding-left: 1.2em; list-style: disc; font-size: 13px; }
+.leaflet-popup-content { margin: 12px 14px; font-family: inherit; font-size: 14px; line-height: 1.6; }
+
+/* ---------- ナビ ---------- */
+.plan-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.plan-switch button {
+  position: relative;
+  min-height: 52px;
+  padding: 6px 4px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.plan-switch button small { display: block; color: var(--sub); }
+.plan-switch button[aria-checked="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.plan-switch button[aria-checked="true"] small { color: #fff; }
+.plan-switch .recommend {
+  position: absolute;
+  top: -9px;
+  right: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--mid-ink);
+  background: var(--mid);
+  border-radius: 999px;
+}
+.plan-line { margin-top: 10px; font-weight: 700; }
+.plan-features { margin: 4px 0 8px; padding-left: 1.2em; list-style: disc; font-size: 14px; }
+
+.guide { font-weight: 700; }
+.guide.warn { color: var(--warn); }
+.stops li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.stops li:first-child { border-top: 0; }
+.stops .stop-pin { flex: none; box-shadow: none; }
+.stops .stop-text { flex: 1; min-width: 0; }
+.stops .stop-text small { display: block; color: var(--sub); }
+.icon-btn { width: 40px; height: 40px; font: inherit; font-size: 20px; color: var(--sub); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.icon-btn:hover { background: var(--bg); }
+
+.advice li { margin-bottom: 8px; padding: 8px 12px; background: #eaf3fd; border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; }
+.route-card { margin-bottom: 10px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; }
+.route-card.best { border-color: var(--accent); }
+.route-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.route-head .best-mark { padding: 0 8px; font-size: 12px; color: #fff; background: var(--accent); border-radius: 999px; }
+.route-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 14px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; margin-top: 8px; font-size: 13px; border-collapse: collapse; }
+th, td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 700; color: var(--sub); }
+
+/* ---------- 除雪車 ---------- */
+.plow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.plow-row:first-child { border-top: 0; }
+.plow-row strong { font-size: 16px; }
+.warn-text { color: var(--warn); font-weight: 700; }
+
+/* ---------- 下の帯（注意・出典） ---------- */
+.app-footer { display: grid; gap: 8px; padding: 4px 12px 24px; }
+.app-footer details { padding: 8px 14px; font-size: 14px; background: var(--card); border-radius: 12px; }
+.app-footer summary { font-weight: 700; cursor: pointer; }
+.app-footer ul { margin-top: 4px; padding-left: 1.2em; list-style: disc; }
